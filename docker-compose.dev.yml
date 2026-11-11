@@ -1,0 +1,21 @@
+# Sadece yerel geliştirme içindir. Staging/production Coolify'dadır.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: aipanel
+      POSTGRES_PASSWORD: aipanel
+      POSTGRES_DB: aipanel
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory-policy", "noeviction", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6379:6379"
+
+volumes:
+  pgdata:

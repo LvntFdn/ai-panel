@@ -1,0 +1,16 @@
+# Sırlar
+.env
+.env.*
+!.env.example
+
+# Bağımlılıklar ve derleme çıktıları
+node_modules/
+.next/
+dist/
+.turbo/
+*.log
+.DS_Store
+
+# Next.js otomatik üretir
+next-env.d.ts
+*.tsbuildinfo

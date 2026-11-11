@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Kurulum betiği çalıştırmasına izin verilen bağımlılıklar
+allowBuilds:
+  esbuild: true
+  msgpackr-extract: true
+  sharp: true
+
+minimumReleaseAgeExclude:
+  - postgres@4.1.1

@@ -1,0 +1,27 @@
+{
+  "name": "@ai-panel/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
+    "build": "tsup",
+    "start": "node dist/migrate.js && node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "migrate": "node dist/migrate.js"
+  },
+  "dependencies": {
+    "@ai-panel/ai": "workspace:*",
+    "@ai-panel/db": "workspace:*",
+    "@anthropic-ai/sdk": "^1.8.0",
+    "bullmq": "^6.7.0",
+    "drizzle-orm": "^0.45.4",
+    "ioredis": "^6.0.0",
+    "postgres": "^4.1.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "tsup": "^9.0.0",
+    "tsx": "^4.23.15"
+  }
+}
