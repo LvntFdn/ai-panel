@@ -16,7 +16,16 @@ Parolalar ve staging anahtarları yerelde `.env.staging` dosyasında (git dış�
 | Uygulama | ai-panel-web | `py592hrqa13j5qxme0jhplyx` | `apps/web/Dockerfile`, port 3000, sağlık `/api/health` (host 127.0.0.1) |
 | Uygulama | ai-panel-worker | `bwwrpdeb42q6pztm6szpofcx` | `apps/worker/Dockerfile`, alan adı yok, başlarken migration |
 
-Geçici adres: http://py592hrqa13j5qxme0jhplyx.185.81.155.41.sslip.io (alan adı bağlanınca değişecek).
+Adres: https://test.akilliofis.tr (Let's Encrypt, Coolify yeniliyor).
+
+## Alan adları (akilliofis.tr, hepsi A → 185.81.155.41)
+| Ad | Kullanım |
+|---|---|
+| test | staging müşteri paneli (bağlı) |
+| test-admin | staging yönetim paneli (ileride) |
+| app | production müşteri paneli (pilotta) |
+| admin | production yönetim paneli (pilotta) |
 `main`'e push → ikisi de otomatik deploy.
 
+Not: Ortam değişkenleri `is_buildtime=false` (sırlar imaj katmanlarına girmesin).
 Not: Coolify sağlık kontrolü `localhost` ile yapılırsa Alpine'de IPv6'ya çözülüp başarısız oluyor; host `127.0.0.1` olmalı.
