@@ -15,6 +15,18 @@ Parolalar ve staging anahtarları yerelde `.env.staging` dosyasında (git dış�
 | Redis 7 | ai-panel-redis | `lmcsv34udabirgoidsaoddpt` | dışa kapalı, `noeviction`, `appendonly` |
 | Uygulama | ai-panel-web | `py592hrqa13j5qxme0jhplyx` | `apps/web/Dockerfile`, port 3000, sağlık `/api/health` (host 127.0.0.1) |
 | Uygulama | ai-panel-worker | `bwwrpdeb42q6pztm6szpofcx` | `apps/worker/Dockerfile`, alan adı yok, başlarken migration |
+| S3 depolama | r2-ai-panel | `iyqbwpzk3kvh8pb8mfwawmz6` | Cloudflare R2 bucket `ai-panel-backups`, token sadece bu bucket'a |
+| Yedek zamanlaması | ai-panel-db | `cerftiyyngumkwfdjrjkjdee` | `30 0 * * *` UTC (03:30 TR), R2'de 14 gün, sunucuda 3 gün |
+
+## Yedekten geri yükleme (13 Kasım 2026'da test edildi: 16 tablo + kullanıcılar geldi)
+Sunucu terminali (Coolify → Servers → localhost → Terminal):
+```
+ls -la /data/coolify/backups/databases/root-team-0/ai-panel-db-o5ysbdospq30bogcs5mhh00n/
+f=$(ls -t /data/coolify/backups/databases/root-team-0/ai-panel-db-o5ysbdospq30bogcs5mhh00n/*.dmp | head -1)
+docker exec -i <HEDEF_DB_UUID> pg_restore -U aipanel -d aipanel --no-owner < "$f"
+```
+Sunucudaki kopya 3 günden eskiyse dosyayı R2'den indirip aynı şekilde `pg_restore` ile açın.
+Gerçek kurtarmada önce boş bir hedef DB'ye açıp kontrol edin; çalışan DB'nin üstüne doğrudan yazmayın.
 
 Adres: https://test.akilliofis.tr (Let's Encrypt, Coolify yeniliyor).
 

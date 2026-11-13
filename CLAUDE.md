@@ -96,7 +96,7 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 - [ ] Boş disk alanı (bilinmiyor)
 - [ ] Anthropic API anahtarı
 - [ ] Test için 1 IMAP kutusu
-- [ ] S3 uyumlu yedek deposu (R2 veya B2)
+- [x] Yedek: Cloudflare R2 `ai-panel-backups`, günlük, 14 gün; geri yükleme test edildi
 
 ## Çalışma kuralları
 
@@ -105,9 +105,11 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 - Sırları (token, parola, API anahtarı) asla repoya yazma; `.env` + `.gitignore`.
 - Kaynak kimlikleri ve altyapı notları: `infra/coolify.md`. Staging sırları: `.env.staging` (git dışı).
 - Kullanıcı ekleme (kayıt kapalı): worker konteynerinde `node dist/create-user.js --email … --name … --role … [--tenant slug --tenant-name …]`.
+- Parola sıfırlama: worker konteynerinde `node dist/reset-password.js --email …` (yeni parola bir kez gösterilir, oturumlar kapanır).
 
 ## Durum (13 Kasım 2026)
 
 Faz 1 tamam: monorepo, Drizzle şema + migration, staging (web + worker + Postgres + Redis) https://test.akilliofis.tr, otomatik deploy, SSL, Better Auth girişi + roller + tenant bağlamı.
-Faz 1'de kalan: Postgres yedeği (R2/B2) + geri yükleme testi, Uptime Kuma.
+Yedek: günlük R2, geri yükleme test edildi (infra/coolify.md).
+Faz 1'de kalan: Uptime Kuma.
 Sıradaki: Faz 2 — mail alma (kutu ekleme ekranı + IMAP senkron).

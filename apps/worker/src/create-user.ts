@@ -6,10 +6,11 @@
  *   node dist/create-user.js --email ayse@firma.com --name "Ayşe" --role tenant_admin \
  *        --tenant pilot --tenant-name "Pilot Firma A.Ş."
  */
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { hashPassword } from "better-auth/crypto";
 import { accounts, auditLog, createDb, eq, tenants, userRole, users } from "@ai-panel/db";
+import { generatePassword } from "./password";
 
 type Role = (typeof userRole.enumValues)[number];
 
@@ -56,10 +57,7 @@ async function main() {
     }
   }
 
-  // Okunması kolay, 20 karakter: karıştırılan karakterler (0/O, 1/l/I) yok
-  const alphabet = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const bytes = randomBytes(20);
-  const password = Array.from(bytes, (b) => alphabet[b % alphabet.length]).join("");
+  const password = generatePassword();
   const hash = await hashPassword(password);
 
   const userId = randomUUID();
