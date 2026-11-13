@@ -15,7 +15,7 @@ Vaat: "Hiçbir müşteri talebi kaçmaz, her teklif takip edilir, yönetici her 
 
 - **Barındırma:** Kullanıcının VPS'indeki Coolify. Coolify API token'ı verilecek; altyapıyı Claude kuracak. Token `.env` içinde `COOLIFY_API_URL` ve `COOLIFY_API_TOKEN` olarak tutulur, repoya girmez.
 - **Mail erişimi:** Sadece IMAP (kullanıcının açık tercihi; tüm sağlayıcılarla çalışır). Salt okuma (`EXAMINE`). cPanel/Yandex: şifre; Gmail: uygulama şifresi/OAuth2; Microsoft 365: sadece OAuth2 (XOAUTH2). MVP şifreyle, OAuth2 ikinci firmadan önce.
-- **EspoCRM yok, n8n yok (şimdilik):** CRM kendi panelimizde. Sebep: tek panel, tek DB, AGPL derdi yok, versiyonlu ve test edilebilir kod. (Kullanıcıya teyit için soruldu, cevap bekleniyor.)
+- **EspoCRM yok, n8n yok (şimdilik):** CRM kendi panelimizde. Sebep: tek panel, tek DB, AGPL derdi yok, versiyonlu ve test edilebilir kod. (Kullanıcıya teyit için soruldu, cevap bekleniyor; geliştirme bu varsayımla ilerliyor.)
 - **"Ajan" değil, pipeline:** MVP akışı deterministik (al → filtrele → LLM yapılandırılmış JSON → eşleştir → onay kuyruğu). Araç kullanan ajan sadece ileride "verilerine soru sor" modülünde.
 - **Kendi mail sunucusu:** Çok sonra, ayrı proje, uygulama VPS'inden ayrı sunucu (Stalwart/Mailcow). Panel IMAP'e dayandığı için etkilenmez.
 
@@ -89,10 +89,11 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 ## Açık konular / kullanıcıdan beklenenler
 
 - [ ] EspoCRM'siz kendi CRM kararının teyidi
-- [ ] Coolify API URL + token (sadece bu iş için, iptal edilebilir)
-- [ ] VPS: CPU, boş disk, Coolify sürümü, üzerinde çalışan diğer servisler
-- [ ] Panel alan adı / alt alan adı
-- [ ] GitHub hesabı ve repo adı
+- [x] Coolify API URL + token (.env; tüm kaynaklar, read/write/deploy, read:sensitive yok)
+- [x] VPS: Xeon Gold 5218, 32 GB, Coolify 4.7.5; üzerinde yaz-tahtaya, nextcloud, n8n (durmuş) var — dokunma
+- [x] Alan adı: akilliofis.tr — test. (staging, bağlı), test-admin., app., admin. (A → 185.81.155.41)
+- [x] GitHub: LvntFdn/ai-panel (private), Coolify GitHub App "sapling-agent-ai"
+- [ ] Boş disk alanı (bilinmiyor)
 - [ ] Anthropic API anahtarı
 - [ ] Test için 1 IMAP kutusu
 - [ ] S3 uyumlu yedek deposu (R2 veya B2)
@@ -102,4 +103,11 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 - Kullanıcıyla Türkçe konuş.
 - Uzun süren bir iş bittiğinde veya kullanıcının kararı/onayı gerektiğinde bildirim gönder (kullanıcı bunu açıkça istedi).
 - Sırları (token, parola, API anahtarı) asla repoya yazma; `.env` + `.gitignore`.
-- Sıradaki iş: Faz 1 — Coolify'da ortamları kur, monorepo iskeletini oluştur.
+- Kaynak kimlikleri ve altyapı notları: `infra/coolify.md`. Staging sırları: `.env.staging` (git dışı).
+- Kullanıcı ekleme (kayıt kapalı): worker konteynerinde `node dist/create-user.js --email … --name … --role … [--tenant slug --tenant-name …]`.
+
+## Durum (13 Kasım 2026)
+
+Faz 1 tamam: monorepo, Drizzle şema + migration, staging (web + worker + Postgres + Redis) https://test.akilliofis.tr, otomatik deploy, SSL, Better Auth girişi + roller + tenant bağlamı.
+Faz 1'de kalan: Postgres yedeği (R2/B2) + geri yükleme testi, Uptime Kuma.
+Sıradaki: Faz 2 — mail alma (kutu ekleme ekranı + IMAP senkron).
