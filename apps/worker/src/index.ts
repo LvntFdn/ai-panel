@@ -1,5 +1,7 @@
 import { Queue, Worker } from "bullmq";
+import { createDb } from "@ai-panel/db";
 import { createRedis, checkEvictionPolicy } from "./redis";
+import { startHeartbeat } from "./heartbeat";
 
 const SYNC_QUEUE = "mail-sync";
 /** Faz 2 hedefi: her kutu 2–3 dakikada bir senkronlanır. */
@@ -29,10 +31,14 @@ async function main() {
 
   worker.on("failed", (job, err) => console.error(`[sync] ${job?.id} başarısız:`, err.message));
 
+  const db = createDb(undefined, { max: 5 });
+  const stopHeartbeat = startHeartbeat(connection, db);
+
   console.log("[worker] hazır");
 
   const shutdown = async (signal: string) => {
     console.log(`[worker] ${signal} alındı, kapanıyor…`);
+    stopHeartbeat();
     await worker.close();
     await syncQueue.close();
     connection.disconnect();
