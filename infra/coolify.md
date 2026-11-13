@@ -8,6 +8,11 @@ Parolalar ve staging anahtarları yerelde `.env.staging` dosyasında (git dış�
   - production ortamı: `uwzjqvltsahcj7gkh0fvcmfc`
   - staging ortamı: `rkdt0hotmxvnmz06e2n0rwxl`
 
+## ops ortamı (`z1tfovi6odnitcbfo7o90uzy`)
+| Kaynak | Ad | UUID | Not |
+|---|---|---|---|
+| Servis | uptime-kuma | `wfcurl1cdrkcu8ljzrthlnqg` | louislam/uptime-kuma:2, https://durum.akilliofis.tr, **başlatılmadı** — kullanıcı başlatıp hemen yönetici hesabı oluşturmalı |
+
 ## staging
 | Kaynak | Ad | UUID | Not |
 |---|---|---|---|

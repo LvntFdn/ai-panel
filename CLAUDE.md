@@ -95,7 +95,7 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 - [x] GitHub: LvntFdn/ai-panel (private), Coolify GitHub App "sapling-agent-ai"
 - [ ] Boş disk alanı (bilinmiyor)
 - [ ] Anthropic API anahtarı
-- [ ] Test için 1 IMAP kutusu
+- [ ] Test için 1 gerçek IMAP kutusu (panelden eklenecek; parola sohbete yazılmaz)
 - [x] Yedek: Cloudflare R2 `ai-panel-backups`, günlük, 14 gün; geri yükleme test edildi
 
 ## Çalışma kuralları
@@ -109,7 +109,20 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 
 ## Durum (13 Kasım 2026)
 
-Faz 1 tamam: monorepo, Drizzle şema + migration, staging (web + worker + Postgres + Redis) https://test.akilliofis.tr, otomatik deploy, SSL, Better Auth girişi + roller + tenant bağlamı.
-Yedek: günlük R2, geri yükleme test edildi (infra/coolify.md).
-Faz 1'de kalan: Uptime Kuma.
-Sıradaki: Faz 2 — mail alma (kutu ekleme ekranı + IMAP senkron).
+**Faz 1 tamam:** monorepo, Drizzle şema + migration, staging (web + worker + Postgres + Redis) https://test.akilliofis.tr, otomatik deploy, SSL, Better Auth girişi + roller + tenant bağlamı, günlük R2 yedeği (geri yükleme test edildi).
+Uptime Kuma: `ops` ortamında kurulu, https://durum.akilliofis.tr bağlı ama **bilerek başlatılmadı** (ilk açan yönetici hesabını alır). Kullanıcı başlatıp hesabı oluşturunca: HTTP monitörü `https://test.akilliofis.tr/api/health` (anahtar kelime `"ok":true`), Push monitörü → URL'yi worker env'ine `UPTIME_KUMA_PUSH_URL` olarak ekle, bildirim kanalı (Telegram önerildi).
+
+**Faz 2 tamam:** panelden kutu ekleme + bağlantı testi + Gönderilmişler seçimi, kutu erişimi, worker senkronu (2 dk, EXAMINE, UID/UIDVALIDITY, son 30 gün, INBOX + Sent), zincirleme, çift kayıt engeli, hata/yeniden deneme (şifre hatasında otomatik deneme yok), gelen kutusu listesi + konuşma detayı, yönetimde kutu durumu. Yerelde GreenMail ile uçtan uca test edildi. **Gerçek bir IMAP kutusuyla henüz denenmedi** (kullanıcıdan test kutusu bekleniyor).
+
+Faz 2 kararları:
+- Gönderilen/gelen ayrımı: Gönderilmişler klasörü veya gönderen = kutu adresi → `outbound`.
+- Otomatik mailler (List-Unsubscribe, Auto-Submitted, Precedence: bulk, noreply) "yanıt bekliyor" sayılmaz.
+- 20 MB üstü maillerin gövdesi indirilmez (zarf bilgisi saklanır); gövde 100 bin karakterde kesilir; ekler sadece meta.
+- Firma yöneticisi tüm kutuları görür; diğer roller sadece `mailbox_access` ile açılan kutuları.
+
+Sıradaki: **Faz 3 — AI işleme** (ön filtre → Haiku sınıflandırma → ai_results, firma/kişi eşleştirme, onay kuyruğu). Anthropic API anahtarı ve sınıf listesinin firmayla teyidi gerekiyor.
+
+## Yerel geliştirme notları
+- Portlar: Postgres 5433, Redis 6380 (5432/6379 başka projede ve OrbStack yönlendirmesi takılıyor), test IMAP 13143.
+- Test IMAP: `docker compose -f docker-compose.dev.yml --profile mail up -d`, mailler: `cd apps/worker && pnpm tsx scripts/dev-imap-seed.ts initial|new|dup|live`, tek senkron: `pnpm tsx --env-file=../../.env scripts/dev-sync-once.ts`.
+- Testler: `pnpm --filter @ai-panel/worker test`.

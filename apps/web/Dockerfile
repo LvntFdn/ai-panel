@@ -4,8 +4,11 @@ RUN npm install -g pnpm@11.13.0
 WORKDIR /app
 
 FROM base AS build
+# Önce sadece kilit dosyası: bağımlılıklar değişmedikçe bu katman önbellekten gelir
+COPY pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm fetch
 COPY . .
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile --offline
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm --filter @ai-panel/web build
 
