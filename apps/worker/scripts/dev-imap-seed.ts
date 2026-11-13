@@ -53,6 +53,11 @@ if (scenario === "dup") {
   // Aynı Message-ID ikinci kez (ör. hem INBOX'ta hem başka klasörde) → çift kayıt olmamalı
   await client.append("INBOX", mail({ id: "x1", from: "Mehmet <mehmet@yeni.com>", to: "test@test.local", subject: "İade talebi", date: new Date(), body: "Ürünü iade etmek istiyorum." }), [], new Date());
 }
+if (scenario === "live") {
+  // Benzersiz yeni mail (otomatik senkron süresini ölçmek için)
+  const id = `live-${Date.now()}`;
+  await client.append("INBOX", mail({ id, from: "Zeynep <zeynep@musteri.com>", to: "test@test.local", subject: `Canlı test ${new Date().toLocaleTimeString("tr-TR")}`, date: new Date(), body: "Bu mail otomatik senkron süresini ölçmek için." }), [], new Date());
+}
 const s = await client.status("INBOX", { messages: true, uidNext: true });
 const t = await client.status("Sent", { messages: true });
 console.log(`seed "${scenario}" tamam. INBOX=${s && s.messages} Sent=${t && t.messages}`);
