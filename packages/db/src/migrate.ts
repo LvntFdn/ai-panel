@@ -9,7 +9,7 @@ import postgres from "postgres";
  */
 export async function runMigrations(migrationsFolder: string, url = process.env.DATABASE_URL) {
   if (!url) throw new Error("DATABASE_URL tanımlı değil");
-  const client = postgres(url, { max: 1 });
+  const client = postgres(url, { max: 1, onnotice: () => {} });
   try {
     await migrate(drizzle({ client }), { migrationsFolder });
   } finally {

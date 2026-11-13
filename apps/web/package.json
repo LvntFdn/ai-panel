@@ -11,8 +11,11 @@
   },
   "dependencies": {
     "@ai-panel/db": "workspace:*",
+    "@ai-panel/mail": "workspace:*",
     "better-auth": "^1.7.21",
+    "bullmq": "^6.7.3",
     "clsx": "^2.1.1",
+    "ioredis": "^6.0.0",
     "lucide-react": "^1.70.0",
     "next": "^16.4.6",
     "react": "^19.3.1",

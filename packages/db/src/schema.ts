@@ -42,6 +42,8 @@ export const userRole = pgEnum("user_role", [
 
 export const mailboxAuthType = pgEnum("mailbox_auth_type", ["password", "oauth2"]);
 export const mailboxStatus = pgEnum("mailbox_status", ["active", "paused", "error"]);
+/** auth: kullanıcı müdahalesi gerekir, otomatik yeniden denenmez (hesap kilitlenmesin). */
+export const mailboxErrorKind = pgEnum("mailbox_error_kind", ["auth", "connection", "other"]);
 export const messageDirection = pgEnum("message_direction", ["inbound", "outbound"]);
 export const priority = pgEnum("priority", ["low", "normal", "urgent"]);
 export const aiSource = pgEnum("ai_source", ["prefilter", "llm"]);
@@ -175,6 +177,8 @@ export const mailboxes = pgTable(
     syncState: jsonb().$type<MailboxSyncState>().notNull().default({}),
     status: mailboxStatus().notNull().default("active"),
     lastError: text(),
+    errorKind: mailboxErrorKind(),
+    consecutiveFailures: integer().notNull().default(0),
     lastSyncedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

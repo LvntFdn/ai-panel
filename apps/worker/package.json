@@ -8,21 +8,29 @@
     "build": "tsup",
     "start": "node dist/migrate.js && node dist/index.js",
     "typecheck": "tsc -p tsconfig.json",
-    "migrate": "node dist/migrate.js"
+    "migrate": "node dist/migrate.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "@ai-panel/ai": "workspace:*",
     "@ai-panel/db": "workspace:*",
+    "@ai-panel/mail": "workspace:*",
     "@anthropic-ai/sdk": "^1.8.0",
     "better-auth": "^1.7.21",
     "bullmq": "^6.7.0",
     "drizzle-orm": "^0.45.4",
+    "html-to-text": "^10.0.1",
+    "imapflow": "^2.11.0",
     "ioredis": "^6.0.0",
+    "mailparser": "^3.14.3",
     "postgres": "^4.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/html-to-text": "^9.0.4",
+    "@types/mailparser": "^3.9.0",
     "tsup": "^9.0.0",
-    "tsx": "^4.23.15"
+    "tsx": "^4.23.15",
+    "vitest": "^5.1.0"
   }
 }
