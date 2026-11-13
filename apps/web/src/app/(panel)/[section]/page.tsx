@@ -1,16 +1,15 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { NAV } from "@/lib/nav";
-
-export function generateStaticParams() {
-  return NAV.map(({ slug }) => ({ section: slug }));
-}
-
-export const dynamicParams = false;
+import { can } from "@/lib/permissions";
+import { requireTenant } from "@/lib/session";
 
 export default async function SectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
   const item = NAV.find((n) => n.slug === section);
   if (!item) notFound();
+
+  const user = await requireTenant();
+  if (!can(user.role, item.permission)) redirect("/yetkisiz");
 
   return (
     <div className="max-w-3xl">

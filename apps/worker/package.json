@@ -14,6 +14,7 @@
     "@ai-panel/ai": "workspace:*",
     "@ai-panel/db": "workspace:*",
     "@anthropic-ai/sdk": "^1.8.0",
+    "better-auth": "^1.7.21",
     "bullmq": "^6.7.0",
     "drizzle-orm": "^0.45.4",
     "ioredis": "^6.0.0",

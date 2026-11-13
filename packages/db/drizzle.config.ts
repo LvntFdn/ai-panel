@@ -5,7 +5,7 @@ export default defineConfig({
   schema: "./src/schema.ts",
   out: "./migrations",
   dbCredentials: {
-    url: process.env.DATABASE_URL ?? "postgres://aipanel:aipanel@127.0.0.1:5432/aipanel",
+    url: process.env.DATABASE_URL ?? "postgres://aipanel:aipanel@127.0.0.1:5433/aipanel",
   },
   casing: "snake_case",
   strict: true,

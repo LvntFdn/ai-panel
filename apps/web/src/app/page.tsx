@@ -1,5 +1,8 @@
 import { redirect } from "next/navigation";
+import { getCurrentUser } from "@/lib/session";
 
-export default function Home() {
-  redirect("/bugun");
+export default async function Home() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/giris");
+  redirect(user.tenantId ? "/bugun" : "/yonetim");
 }
