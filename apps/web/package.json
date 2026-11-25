@@ -10,6 +10,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@ai-panel/ai": "workspace:*",
     "@ai-panel/db": "workspace:*",
     "@ai-panel/mail": "workspace:*",
     "better-auth": "^1.7.21",

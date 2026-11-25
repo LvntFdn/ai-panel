@@ -18,9 +18,14 @@
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
+  /* Grafik çubukları: tek ton (mavi), açık/koyu yüzeye göre ayrı adım */
+  --chart-bar: #3987e5;
+  --chart-bar-muted: #cde2fb;
 }
 
 .dark {
+  --chart-bar: #86b6ef;
+  --chart-bar-muted: #1c3a63;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);

@@ -17,6 +17,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ai-panel/ai':
+        specifier: workspace:*
+        version: link:../../packages/ai
       '@ai-panel/db':
         specifier: workspace:*
         version: link:../../packages/db

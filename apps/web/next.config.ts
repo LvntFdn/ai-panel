@@ -9,7 +9,7 @@ const config: NextConfig = {
   output: "standalone",
   // Monorepo kökünden izleme; workspace paketleri standalone'a dahil olsun
   outputFileTracingRoot: path.join(here, "../.."),
-  transpilePackages: ["@ai-panel/db", "@ai-panel/mail"],
+  transpilePackages: ["@ai-panel/db", "@ai-panel/mail", "@ai-panel/ai"],
   // Ağ/soket kullanan paketler Node olarak kalsın (paketlenmesin)
   serverExternalPackages: ["imapflow", "bullmq", "ioredis"],
   poweredByHeader: false,
