@@ -57,6 +57,9 @@ export const opportunityStage = pgEnum("opportunity_stage", [
   "won",
   "lost",
 ]);
+/** messages.ai_status: pending = sırada, deferred = AI limiti/anahtar yok, sonra denenecek. */
+export const aiStatus = pgEnum("ai_status", ["pending", "done", "skipped", "failed", "deferred"]);
+export const notificationStatus = pgEnum("notification_status", ["sent", "skipped", "failed"]);
 export const reviewStatus = pgEnum("review_status", [
   "pending",
   "approved",
@@ -65,6 +68,67 @@ export const reviewStatus = pgEnum("review_status", [
 ]);
 
 /* ---------------------------------------------------------------- tenants */
+
+/** Otomatik atama kuralı: kategori ve/veya kutu eşleşirse konuşma bu kullanıcıya atanır. */
+export type AssignmentRule = { category?: string | null; mailboxId?: string | null; userId: string };
+
+/** tenants.settings içeriği. Eksik alanlar resolveTenantSettings ile varsayılana tamamlanır. */
+export type TenantSettings = {
+  /** Bu kadar saat yanıtsız kalan müşteri maili uyarı üretir. */
+  replyThresholdHours?: number;
+  /** "Teklif gönderildi" aşamasında bu kadar gün cevap gelmezse "takip et". */
+  followUpDays?: number;
+  /** Mesai: "09:00"–"18:00", 1=Pzt … 7=Paz. Raporlarda ve uyarılarda kullanılır. */
+  workHours?: { start: string; end: string; days: number[] };
+  /** AI sınıflandırma güveni bunun altındaysa onay kuyruğuna düşer. */
+  confidenceThreshold?: number;
+  /** Firmanın kapattığı kategoriler (AI yine de seçebilir, panelde "diğer" görünür). */
+  disabledCategories?: string[];
+  /** Kategori adlarını firmaya özel değiştirmek için. */
+  categoryLabels?: Record<string, string>;
+  assignmentRules?: AssignmentRule[];
+  digest?: { enabled?: boolean; hour?: number };
+  urgentAlerts?: boolean;
+  unansweredAlerts?: boolean;
+  /** Mesaj gövdelerinin saklanma süresi (ay). */
+  retentionMonths?: number;
+};
+
+export const TENANT_SETTINGS_DEFAULTS = {
+  replyThresholdHours: 24,
+  followUpDays: 3,
+  workHours: { start: "09:00", end: "18:00", days: [1, 2, 3, 4, 5] },
+  confidenceThreshold: 0.7,
+  disabledCategories: [] as string[],
+  categoryLabels: {} as Record<string, string>,
+  assignmentRules: [] as AssignmentRule[],
+  digest: { enabled: true, hour: 8 },
+  urgentAlerts: true,
+  unansweredAlerts: true,
+  retentionMonths: 12,
+};
+
+export type ResolvedTenantSettings = typeof TENANT_SETTINGS_DEFAULTS;
+
+export function resolveTenantSettings(raw: unknown): ResolvedTenantSettings {
+  const s = (raw && typeof raw === "object" ? raw : {}) as TenantSettings;
+  const d = TENANT_SETTINGS_DEFAULTS;
+  const num = (v: unknown, def: number, min: number, max: number) =>
+    typeof v === "number" && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : def;
+  return {
+    replyThresholdHours: num(s.replyThresholdHours, d.replyThresholdHours, 1, 24 * 14),
+    followUpDays: num(s.followUpDays, d.followUpDays, 1, 60),
+    workHours: s.workHours && Array.isArray(s.workHours.days) ? s.workHours : d.workHours,
+    confidenceThreshold: num(s.confidenceThreshold, d.confidenceThreshold, 0, 1),
+    disabledCategories: Array.isArray(s.disabledCategories) ? s.disabledCategories : [],
+    categoryLabels: s.categoryLabels && typeof s.categoryLabels === "object" ? s.categoryLabels : {},
+    assignmentRules: Array.isArray(s.assignmentRules) ? s.assignmentRules.filter((r) => r && typeof r.userId === "string") : [],
+    digest: { enabled: s.digest?.enabled ?? d.digest.enabled, hour: num(s.digest?.hour, d.digest.hour, 0, 23) },
+    urgentAlerts: s.urgentAlerts ?? d.urgentAlerts,
+    unansweredAlerts: s.unansweredAlerts ?? d.unansweredAlerts,
+    retentionMonths: num(s.retentionMonths, d.retentionMonths, 1, 120),
+  };
+}
 
 export const tenants = pgTable("tenants", {
   id: uuid().primaryKey().defaultRandom(),
@@ -76,7 +140,7 @@ export const tenants = pgTable("tenants", {
   /** Aylık AI harcama limiti (USD). null = limitsiz. */
   monthlyAiBudgetUsd: numeric({ precision: 10, scale: 2 }),
   /** Mesai, yanıt eşiği (saat) vb. firma ayarları. */
-  settings: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+  settings: jsonb().$type<TenantSettings>().notNull().default({}),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -95,6 +159,10 @@ export const users = pgTable(
     emailVerified: boolean().notNull().default(false),
     image: text(),
     isActive: boolean().notNull().default(true),
+    /** Sabah özet maili alır mı? */
+    receiveDigest: boolean().notNull().default(true),
+    /** Acil / yanıtsız uyarı maillerini alır mı? */
+    receiveAlerts: boolean().notNull().default(true),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -273,11 +341,17 @@ export const threads = pgTable(
     /** Son mesaj müşteriden geldiyse ve henüz yanıtlanmadıysa true. */
     awaitingReply: boolean().notNull().default(false),
     isClosed: boolean().notNull().default(false),
+    /** Son müşteri mailinin AI sonucu (liste ekranları için kopya). */
+    aiCategory: text(),
+    aiPriority: priority(),
+    aiSummary: text(),
+    aiUpdatedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
     index().on(t.tenantId, t.lastMessageAt),
+    index().on(t.tenantId, t.aiCategory),
     index().on(t.mailboxId, t.normalizedSubject),
     index().on(t.tenantId, t.awaitingReply),
   ],
@@ -318,10 +392,15 @@ export const messages = pgTable(
     attachments: jsonb().$type<AttachmentMeta[]>().notNull().default([]),
     /** Ön filtre için seçili başlıklar (List-Unsubscribe, Auto-Submitted, ...). */
     headers: jsonb().$type<Record<string, string>>().notNull().default({}),
+    aiStatus: aiStatus().notNull().default("pending"),
+    aiError: text(),
+    /** Saklama süresi dolunca gövde silinir; zarf bilgisi kalır. */
+    bodyPurgedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [
     uniqueIndex().on(t.mailboxId, t.messageId),
+    index().on(t.aiStatus, t.createdAt),
     index().on(t.threadId, t.sentAt),
     index().on(t.tenantId, t.sentAt),
   ],
@@ -380,6 +459,9 @@ export const opportunities = pgTable(
     expectedCloseAt: timestamp({ withTimezone: true }),
     lastActivityAt: timestamp({ withTimezone: true }),
     lostReason: text(),
+    /** AI'ın çıkardığı ürünler: [{ name, quantity, size, color }] */
+    products: jsonb().$type<{ name: string; quantity: number | null; size: string | null; color: string | null }[]>().notNull().default([]),
+    notes: text(),
     source: recordSource().notNull().default("manual"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
@@ -456,4 +538,49 @@ export const auditLog = pgTable(
     createdAt: createdAt(),
   },
   (t) => [index().on(t.tenantId, t.createdAt)],
+);
+
+/* -------------------------------------------------------- daily_summaries */
+
+/** Sabah özeti: Bugün ekranında ve özet mailinde gösterilir. */
+export const dailySummaries = pgTable(
+  "daily_summaries",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    /** Europe/Istanbul tarihine göre "YYYY-MM-DD". */
+    day: text().notNull(),
+    /** AI özeti (AI kapalıysa null). */
+    summary: text(),
+    stats: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    model: text(),
+    inputTokens: integer().notNull().default(0),
+    outputTokens: integer().notNull().default(0),
+    costUsd: numeric({ precision: 12, scale: 6 }).notNull().default("0"),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.tenantId, t.day)],
+);
+
+/* ------------------------------------------------------- notification_log */
+
+/** Gönderilen bildirimler; (tenant, kind, key) tekil olduğu için aynı uyarı iki kez gitmez. */
+export const notificationLog = pgTable(
+  "notification_log",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    tenantId: uuid()
+      .notNull()
+      .references(() => tenants.id, { onDelete: "cascade" }),
+    /** "digest", "urgent", "unanswered" */
+    kind: text().notNull(),
+    key: text().notNull(),
+    recipients: text().array().notNull().default(sql`'{}'::text[]`),
+    status: notificationStatus().notNull(),
+    error: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex().on(t.tenantId, t.kind, t.key), index().on(t.tenantId, t.createdAt)],
 );

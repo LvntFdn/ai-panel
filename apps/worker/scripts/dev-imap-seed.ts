@@ -58,6 +58,17 @@ if (scenario === "live") {
   const id = `live-${Date.now()}`;
   await client.append("INBOX", mail({ id, from: "Zeynep <zeynep@musteri.com>", to: "test@test.local", subject: `Canlı test ${new Date().toLocaleTimeString("tr-TR")}`, date: new Date(), body: "Bu mail otomatik senkron süresini ölçmek için." }), [], new Date());
 }
+if (scenario === "ai") {
+  // AI hattı için gerçekçi karışım (şimdi ve son saatler)
+  const h = (n: number) => new Date(Date.now() - n * 3_600_000);
+  await client.append("INBOX", mail({ id: "ai-c1", from: "Selin Kaya <selin@butikmoda.com.tr>", to: "test@test.local", subject: "Kusurlu ürün - acil dönüş bekliyorum", date: h(1), body: "Merhaba, dün teslim aldığımız 120 adet sweatshirt'ün 30 tanesi yırtık geldi. Hafta sonu satışa çıkacaktık, şikayetçiyiz. Acil dönüş bekliyorum. Sipariş no 4455661." }), [], h(1));
+  await client.append("INBOX", mail({ id: "ai-q1", from: "Kemal Demir <kemal@kurumsal-giyim.com>", to: "test@test.local", subject: "Toptan polo tişört teklifi", date: h(2), body: "İyi günler, firmamız için 800 adet lacivert polo tişört (S-XL) baskılı fiyat teklifi rica ediyoruz. Teslim süresi de önemli." }), [], h(2));
+  await client.append("INBOX", mail({ id: "ai-m1", from: "Trendyol <noreply@trendyol.com>", to: "test@test.local", subject: "Yeni siparişiniz var: #887766", date: h(3), body: "Mağazanıza yeni sipariş geldi." }), [], h(3));
+  await client.append("INBOX", mail({ id: "ai-s1", from: "Ahmet <ahmet@kumasci.com>", to: "test@test.local", subject: "Yeni sezon kumaş numuneleri", date: h(5), body: "Merhaba, yeni sezon penye kumaş numunelerimizi göndermek isteriz, tedarik için görüşelim." }), [], h(5));
+  await client.append("INBOX", mail({ id: "ai-a1", from: "Muhasebe <muhasebe@lojistikfirma.com>", to: "test@test.local", subject: "Kasım faturası", date: h(6), body: "Kasım ayı fatura ve cari ekstreniz ektedir." }), [], h(6));
+  await client.append("INBOX", mail({ id: "ai-o1", from: "Can <can@firma.com>", to: "test@test.local", subject: "Otomatik yanıt: Fiyat teklifi", date: h(4), body: "Ofis dışındayım.", extra: "Auto-Submitted: auto-replied" }), [], h(4));
+  await client.append("INBOX", mail({ id: "ai-x1", from: "Bilinmeyen <info@rastgele.org>", to: "test@test.local", subject: "Merhaba", date: h(30), body: "Görüşmek isteriz." }), [], h(30));
+}
 const s = await client.status("INBOX", { messages: true, uidNext: true });
 const t = await client.status("Sent", { messages: true });
 console.log(`seed "${scenario}" tamam. INBOX=${s && s.messages} Sent=${t && t.messages}`);

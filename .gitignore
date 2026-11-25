@@ -14,3 +14,6 @@ dist/
 # Next.js otomatik üretir
 next-env.d.ts
 *.tsbuildinfo
+
+# Gerçek değerlendirme setleri (kişisel veri)
+*.local.jsonl

@@ -1,12 +1,36 @@
 import { Queue, Worker, type Job } from "bullmq";
+import { createProvider } from "@ai-panel/ai";
 import { and, createDb, eq, mailboxes, or, sql } from "@ai-panel/db";
-import { describeImapError, JOB_SYNC_ALL, JOB_SYNC_MAILBOX, MAIL_QUEUE, type SyncMailboxJob } from "@ai-panel/mail";
+import {
+  AI_QUEUE,
+  describeImapError,
+  JOB_AI_SCAN,
+  JOB_DIGEST_NOW,
+  JOB_NOTIFY_TICK,
+  JOB_RETENTION,
+  JOB_SYNC_ALL,
+  JOB_SYNC_MAILBOX,
+  MAIL_QUEUE,
+  OPS_QUEUE,
+  type DigestNowJob,
+  type SyncMailboxJob,
+  type WorkerStatus,
+} from "@ai-panel/mail";
 import { createRedis, checkEvictionPolicy } from "./redis";
 import { startHeartbeat } from "./heartbeat";
 import { syncMailbox } from "./sync/sync-mailbox";
+import { processPending } from "./ai/process";
+import { createMailer } from "./notify/mailer";
+import { runDigests, sendUnansweredAlerts, sendUrgentAlert } from "./notify/notify";
+import { runRetention } from "./maintenance/retention";
+import { writeStatus } from "./status";
 
 /** Her kutu en geç bu aralıkla senkronlanır (hedef: mail 5 dk içinde panelde). */
 const SYNC_EVERY_MS = 2 * 60 * 1000;
+/** Bekleyen mailler en geç bu aralıkla AI'dan geçer (yeni mail gelince hemen tetiklenir). */
+const AI_SCAN_EVERY_MS = 60 * 1000;
+/** Sabah özeti / yanıtsız uyarı kontrolü. */
+const NOTIFY_EVERY_MS = 5 * 60 * 1000;
 /** Bu kadar ardışık başarısızlıktan sonra kutu "hata" durumuna geçer. */
 const ERROR_AFTER_FAILURES = 3;
 
@@ -19,8 +43,23 @@ async function main() {
   const db = createDb(undefined, { max: 10 });
 
   const queue = new Queue(MAIL_QUEUE, { connection });
+  const aiQueue = new Queue(AI_QUEUE, { connection });
+  const opsQueue = new Queue(OPS_QUEUE, { connection });
+
+  const provider = createProvider();
+  const mailer = createMailer();
+  console.log(`[ai] sağlayıcı: ${provider?.name ?? "yok (ANTHROPIC_API_KEY tanımlı değil; sadece ön filtre çalışır)"}`);
+  console.log(`[notify] SMTP: ${mailer ? "tanımlı" : "tanımlı değil (bildirimler atlanır)"}`);
+  if (mailer) mailer.verify().then(() => console.log("[notify] SMTP bağlantısı ✓"), (e: Error) => console.warn(`[notify] SMTP doğrulanamadı: ${e.message}`));
 
   await queue.upsertJobScheduler("sync-all-mailboxes", { every: SYNC_EVERY_MS }, { name: JOB_SYNC_ALL, data: {} });
+  await aiQueue.upsertJobScheduler("ai-scan", { every: AI_SCAN_EVERY_MS }, { name: JOB_AI_SCAN, data: {} });
+  await opsQueue.upsertJobScheduler("notify-tick", { every: NOTIFY_EVERY_MS }, { name: JOB_NOTIFY_TICK, data: {} });
+  // Her gece 04:15 (TR) — saklama süresi dolan gövdeler
+  await opsQueue.upsertJobScheduler("retention", { pattern: "15 1 * * *", tz: "UTC" }, { name: JOB_RETENTION, data: {} });
+
+  const triggerAi = () =>
+    aiQueue.add(JOB_AI_SCAN, {}, { jobId: "ai-scan-trigger", removeOnComplete: true, removeOnFail: true }).catch(() => {});
 
   /** Senkronlanacak kutular: aktif olanlar ve şifre dışı bir hatayla düşenler. */
   async function enqueueAll() {
@@ -56,6 +95,7 @@ async function main() {
         }
         throw err;
       });
+      if (stats?.some((s) => s.inserted > 0)) await triggerAi();
       if (stats) {
         log(stats.map((s) => `${s.folder}: ${s.inserted} yeni / ${s.found} bulunan${s.remaining ? ` (+${s.remaining} sonraki turda)` : ""}`).join(", "));
       }
@@ -93,6 +133,47 @@ async function main() {
     console.error(`[sync] ${job?.name} ${job?.id} başarısız (deneme ${job?.attemptsMade}):`, err.message),
   );
 
+  const startedAt = new Date().toISOString();
+  let lastAiRun: WorkerStatus["lastAiRun"] = null;
+  const status = () => writeStatus(connection, { at: new Date().toISOString(), startedAt, aiProvider: provider?.name ?? null, smtp: !!mailer, lastAiRun }).catch(() => {});
+  void status();
+  const statusTimer = setInterval(() => void status(), 60_000);
+
+  const notifyDeps = { db, mailer, provider, log: (m: string) => console.log(m) };
+
+  const aiWorker = new Worker(
+    AI_QUEUE,
+    async () => {
+      // Birikmiş iş varsa birkaç parti üst üste; uzun ilk yüklemelerde de 2 dakikada bir sonraki tetiklenir
+      for (let i = 0; i < 10; i++) {
+        const r = await processPending({ db, provider, log: (m) => console.log(m), onUrgent: (info) => sendUrgentAlert(notifyDeps, info) });
+        if (r.processed) {
+          lastAiRun = { at: new Date().toISOString(), ...r };
+          console.log(`[ai] ${r.processed} mail: ${r.llm} AI, ${r.prefiltered} ön filtre, ${r.skipped} giden, ${r.deferred} ertelendi, ${r.failed} hatalı`);
+        }
+        if (r.processed < 60 || r.deferred === r.processed) break;
+      }
+    },
+    { connection, concurrency: 1, lockDuration: 10 * 60_000 },
+  );
+  aiWorker.on("failed", (job, err) => console.error(`[ai] ${job?.name} başarısız:`, err.message));
+
+  const opsWorker = new Worker(
+    OPS_QUEUE,
+    async (job) => {
+      if (job.name === JOB_NOTIFY_TICK) {
+        await runDigests(notifyDeps);
+        await sendUnansweredAlerts(notifyDeps);
+      } else if (job.name === JOB_DIGEST_NOW) {
+        await runDigests(notifyDeps, new Date(), { force: true, tenantId: (job.data as DigestNowJob).tenantId });
+      } else if (job.name === JOB_RETENTION) {
+        await runRetention(db, (m) => console.log(m));
+      }
+    },
+    { connection, concurrency: 1, lockDuration: 10 * 60_000 },
+  );
+  opsWorker.on("failed", (job, err) => console.error(`[ops] ${job?.name} başarısız:`, err.message));
+
   const stopHeartbeat = startHeartbeat(connection, db);
 
   console.log("[worker] hazır");
@@ -100,8 +181,9 @@ async function main() {
   const shutdown = async (signal: string) => {
     console.log(`[worker] ${signal} alındı, kapanıyor…`);
     stopHeartbeat();
-    await worker.close();
-    await queue.close();
+    clearInterval(statusTimer);
+    await Promise.all([worker.close(), aiWorker.close(), opsWorker.close()]);
+    await Promise.all([queue.close(), aiQueue.close(), opsQueue.close()]);
     connection.disconnect();
     process.exit(0);
   };

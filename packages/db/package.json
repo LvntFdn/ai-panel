@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./schema": "./src/schema.ts",
     "./migrate": "./src/migrate.ts",
-    "./secret": "./src/secret.ts"
+    "./secret": "./src/secret.ts",
+    "./insights": "./src/insights.ts"
   },
   "scripts": {
     "generate": "drizzle-kit generate",

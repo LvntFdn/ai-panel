@@ -82,8 +82,4 @@ export async function testImapConnection(cfg: ImapConfig): Promise<TestResult> {
   }
 }
 
-/** Web ve worker'ın paylaştığı kuyruk adları. */
-export const MAIL_QUEUE = "mail-sync";
-export const JOB_SYNC_ALL = "sync-all";
-export const JOB_SYNC_MAILBOX = "sync-mailbox";
-export type SyncMailboxJob = { mailboxId: string; reason: "schedule" | "manual" | "created" };
+export * from "./queues";

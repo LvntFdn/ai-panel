@@ -1,0 +1,12 @@
+{"id":"s01","from":"ayse@moda-tekstil.com.tr","subject":"500 adet tişört fiyat","body":"Merhaba, 500 adet beyaz bisiklet yaka tişört (S-XL) için birim fiyat ve termin alabilir miyiz?","expected_category":"quote_request"}
+{"id":"s02","from":"selin@butik.com","subject":"Yırtık ürün","body":"Gelen 40 adet hoodie'nin 8'i yırtık çıktı, çok mağduruz. Acil çözüm istiyoruz.","expected_category":"complaint","expected_priority":"urgent"}
+{"id":"s03","from":"mehmet@gmail.com","subject":"Siparişim nerede","body":"3 gün önce verdiğim 10023344 numaralı sipariş hâlâ kargoya verilmedi mi?","expected_category":"order_question"}
+{"id":"s04","from":"noreply@trendyol.com","subject":"Yeni siparişiniz var","body":"Mağazanıza 2 yeni sipariş geldi.","expected_category":"marketplace"}
+{"id":"s05","from":"zeynep@hotmail.com","subject":"Beden değişimi","body":"Aldığım M beden elbiseyi L ile değiştirmek istiyorum, nasıl göndereyim?","expected_category":"return_exchange"}
+{"id":"s06","from":"satis@penyekumas.com","subject":"Yeni sezon kumaşlar","body":"Yeni sezon penye ve süprem kumaş numunelerimizi sunmak isteriz.","expected_category":"supplier"}
+{"id":"s07","from":"muhasebe@kargofirma.com","subject":"Kasım faturası","body":"Kasım ayı faturanız ve cari ekstreniz ektedir.","expected_category":"accounting"}
+{"id":"s08","from":"takip@yurticikargo.com","subject":"Gönderiniz yola çıktı","body":"123456789 takip numaralı gönderiniz yola çıktı.","expected_category":"marketplace"}
+{"id":"s09","from":"ali@kurumsal.com","subject":"Kargo hasarlı geldi","body":"Koli ezik geldi, içindeki ürünlerin kontrolünü yapıyoruz; kargo firmasıyla tutanak tuttuk.","expected_category":"shipping"}
+{"id":"s10","from":"bulten@marka.com","subject":"Kış kampanyası %40 indirim","body":"Tüm ürünlerde büyük indirim!","expected_category":"automated","headers":{"list-unsubscribe":"<mailto:x@marka.com>"}}
+{"id":"s11","from":"kemal@okul.k12.tr","subject":"Okul forması toplu alım","body":"Okulumuz için 300 adet eşofman takımı ve 300 polo için katalog ve fiyat rica ederiz.","expected_category":"quote_request"}
+{"id":"s12","from":"elif@firmamiz.com","subject":"Yarınki toplantı","body":"Yarın 10:00'daki stok toplantısını 11:00'e alalım mı?","expected_category":"internal"}
