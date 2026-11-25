@@ -43,12 +43,16 @@ function createAuth() {
       session: {
         create: {
           before: async (session) => {
-            // Pasif kullanıcı oturum açamaz
+            // Pasif kullanıcı ya da pasif firmanın kullanıcısı oturum açamaz
             const user = await db().query.users.findFirst({
               where: (u, { eq }) => eq(u.id, session.userId),
-              columns: { isActive: true },
+              columns: { isActive: true, tenantId: true },
             });
             if (!user?.isActive) return false;
+            if (user.tenantId) {
+              const t = await db().query.tenants.findFirst({ where: (x, { eq }) => eq(x.id, user.tenantId!), columns: { isActive: true } });
+              if (!t?.isActive) return false;
+            }
             return { data: session };
           },
           after: async (session) => {

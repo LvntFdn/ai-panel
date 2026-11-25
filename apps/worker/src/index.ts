@@ -1,6 +1,6 @@
 import { Queue, Worker, type Job } from "bullmq";
 import { createProvider } from "@ai-panel/ai";
-import { and, createDb, eq, mailboxes, or, sql } from "@ai-panel/db";
+import { and, createDb, eq, mailboxes, or, sql, tenants } from "@ai-panel/db";
 import {
   AI_QUEUE,
   describeImapError,
@@ -66,10 +66,11 @@ async function main() {
     const rows = await db
       .select({ id: mailboxes.id })
       .from(mailboxes)
+      .innerJoin(tenants, eq(tenants.id, mailboxes.tenantId))
       .where(
-        or(
-          eq(mailboxes.status, "active"),
-          and(eq(mailboxes.status, "error"), sql`${mailboxes.errorKind} IS DISTINCT FROM 'auth'`),
+        and(
+          eq(tenants.isActive, true),
+          or(eq(mailboxes.status, "active"), and(eq(mailboxes.status, "error"), sql`${mailboxes.errorKind} IS DISTINCT FROM 'auth'`)),
         ),
       );
     for (const { id } of rows) {

@@ -70,13 +70,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
       .select({
         id: users.id,
         name: users.name,
-        awaiting: sql<number>`(select count(*)::int from threads th where th.assigned_to = ${users.id} and th.awaiting_reply and not th.is_closed)`,
-        assigned: sql<number>`(select count(*)::int from threads th where th.assigned_to = ${users.id} and th.last_message_at >= ${sinceIso}::timestamptz)`,
-        openTasks: sql<number>`(select count(*)::int from tasks k where k.assigned_to = ${users.id} and k.status = 'open')`,
-        overdue: sql<number>`(select count(*)::int from tasks k where k.assigned_to = ${users.id} and k.status = 'open' and k.due_at < now())`,
-        doneTasks: sql<number>`(select count(*)::int from tasks k where k.assigned_to = ${users.id} and k.status = 'done' and k.completed_at >= ${sinceIso}::timestamptz)`,
-        openOpps: sql<number>`(select count(*)::int from opportunities o where o.owner_id = ${users.id} and o.stage not in ('won','lost'))`,
-        reviews: sql<number>`(select count(*)::int from review_items ri where ri.reviewed_by = ${users.id} and ri.reviewed_at >= ${sinceIso}::timestamptz)`,
+        awaiting: sql<number>`(select count(*)::int from threads th where th.assigned_to = "users"."id" and th.awaiting_reply and not th.is_closed)`,
+        assigned: sql<number>`(select count(*)::int from threads th where th.assigned_to = "users"."id" and th.last_message_at >= ${sinceIso}::timestamptz)`,
+        openTasks: sql<number>`(select count(*)::int from tasks k where k.assigned_to = "users"."id" and k.status = 'open')`,
+        overdue: sql<number>`(select count(*)::int from tasks k where k.assigned_to = "users"."id" and k.status = 'open' and k.due_at < now())`,
+        doneTasks: sql<number>`(select count(*)::int from tasks k where k.assigned_to = "users"."id" and k.status = 'done' and k.completed_at >= ${sinceIso}::timestamptz)`,
+        openOpps: sql<number>`(select count(*)::int from opportunities o where o.owner_id = "users"."id" and o.stage not in ('won','lost'))`,
+        reviews: sql<number>`(select count(*)::int from review_items ri where ri.reviewed_by = "users"."id" and ri.reviewed_at >= ${sinceIso}::timestamptz)`,
       })
       .from(users)
       .where(and(eq(users.tenantId, t), eq(users.isActive, true)))
@@ -125,13 +125,13 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
       <Section title="Yanıt performansı">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <Stat label="Ortanca ilk yanıt süresi" value={duration(r.median)} />
+          <Stat label="Ortanca ilk yanıt süresi" value={duration(r.median == null ? null : Number(r.median))} />
           <Stat label={`${s.replyThresholdHours} saat içinde yanıtlanan`} value={pct(r.within, r.total)} />
           <Stat label="Yanıtlanan müşteri konuşması" value={`${r.answered}/${r.total}`} />
           <Stat label={`Şu an ${s.replyThresholdHours} saattir yanıtsız`} value={unanswered} tone={unanswered ? "warning" : "default"} />
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          İlk yanıt süresi: konuşmadaki ilk müşteri mailinden Gönderilmişler'deki ilk yanıta kadar geçen süre (takvim saati). Ortalama {duration(r.avg)}. Otomatik ve
+          İlk yanıt süresi: konuşmadaki ilk müşteri mailinden Gönderilmişler'deki ilk yanıta kadar geçen süre (takvim saati). Ortalama {duration(r.avg == null ? null : Number(r.avg))}. Otomatik ve
           pazaryeri mailleri hariç.
         </p>
       </Section>

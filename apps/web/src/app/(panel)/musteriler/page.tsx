@@ -45,13 +45,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       .select({
         c: contacts,
         companyName: companies.name,
-        threads: sql<number>`(select count(*)::int from threads th where th.contact_id = ${contacts.id})`,
-        last: sql<Date | null>`(select max(th.last_message_at) from threads th where th.contact_id = ${contacts.id})`,
+        threads: sql<number>`(select count(*)::int from threads th where th.contact_id = "contacts"."id")`,
+        last: sql<Date | null>`(select max(th.last_message_at) from threads th where th.contact_id = "contacts"."id")`,
       })
       .from(contacts)
       .leftJoin(companies, eq(companies.id, contacts.companyId))
       .where(and(eq(contacts.tenantId, t), q ? or(ilike(contacts.name, `%${q}%`), ilike(contacts.email, `%${q}%`)) : undefined))
-      .orderBy(sql`(select max(th.last_message_at) from threads th where th.contact_id = ${contacts.id}) desc nulls last`, asc(contacts.name))
+      .orderBy(sql`(select max(th.last_message_at) from threads th where th.contact_id = "contacts"."id") desc nulls last`, asc(contacts.name))
       .limit(200);
     const companyOptions = canEdit ? await db().select({ id: companies.id, name: companies.name }).from(companies).where(eq(companies.tenantId, t)).orderBy(asc(companies.name)) : [];
     return (
@@ -114,13 +114,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const rows = await db()
     .select({
       c: companies,
-      contactCount: sql<number>`(select count(*)::int from contacts k where k.company_id = ${companies.id})`,
-      openOpps: sql<number>`(select count(*)::int from opportunities o where o.company_id = ${companies.id} and o.stage not in ('won','lost'))`,
-      last: sql<Date | null>`(select max(th.last_message_at) from threads th where th.company_id = ${companies.id})`,
+      contactCount: sql<number>`(select count(*)::int from contacts k where k.company_id = "companies"."id")`,
+      openOpps: sql<number>`(select count(*)::int from opportunities o where o.company_id = "companies"."id" and o.stage not in ('won','lost'))`,
+      last: sql<Date | null>`(select max(th.last_message_at) from threads th where th.company_id = "companies"."id")`,
     })
     .from(companies)
     .where(and(eq(companies.tenantId, t), q ? or(ilike(companies.name, `%${q}%`), ilike(companies.domain, `%${q}%`)) : undefined))
-    .orderBy(sql`(select max(th.last_message_at) from threads th where th.company_id = ${companies.id}) desc nulls last`, asc(companies.name))
+    .orderBy(sql`(select max(th.last_message_at) from threads th where th.company_id = "companies"."id") desc nulls last`, asc(companies.name))
     .limit(200);
 
   return (

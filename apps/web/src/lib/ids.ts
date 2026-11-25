@@ -10,11 +10,18 @@ export function optStr(fd: FormData, k: string, max = 500): string | null {
   return v ? v.slice(0, max) : null;
 }
 
-/** "12.500,50" ya da "12500.5" → "12500.50"; geçersizse null. */
+/**
+ * Türkçe tutar: "12.500,50" → "12500.50", "120.000" → "120000.00",
+ * "12500,5" → "12500.50", "12500.5" → "12500.50". Geçersizse null.
+ */
 export function parseAmount(v: string): string | null {
-  const t = v.replace(/\s|₺|TL/gi, "");
+  const t = v.replace(/\s|₺|TL|TRY/gi, "");
   if (!t) return null;
-  const norm = t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t;
+  let norm: string;
+  if (t.includes(",")) norm = t.replace(/\./g, "").replace(",", ".");
+  // Sadece nokta: son grubun 3 hanesi varsa binlik ayracıdır ("120.000", "1.250.000")
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) norm = t.replace(/\./g, "");
+  else norm = t;
   const n = Number(norm);
   return Number.isFinite(n) && n >= 0 ? n.toFixed(2) : null;
 }

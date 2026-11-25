@@ -3,7 +3,7 @@
 import { useActionState } from "react";
 import { cn } from "@/lib/utils";
 
-type State = { status: "idle" } | { status: "ok"; message?: string } | { status: "error"; message: string };
+type State = { status: "idle" } | { status: "ok"; message?: string; secret?: string } | { status: "error"; message: string };
 
 /**
  * useActionState sarmalayıcı: sunucu aksiyonunun sonucunu formun altında
@@ -24,6 +24,11 @@ export function ActionForm({
       {children}
       {state.status === "error" && <p className="text-sm text-destructive">{state.message}</p>}
       {state.status === "ok" && state.message && <p className="text-sm text-emerald-700 dark:text-emerald-400">{state.message}</p>}
+      {state.status === "ok" && state.secret && (
+        <code className="block select-all rounded-md border bg-muted px-3 py-2 font-mono text-sm" aria-label="Parola">
+          {state.secret}
+        </code>
+      )}
     </form>
   );
 }

@@ -59,7 +59,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       ? or(
           ilike(threads.subject, `%${q}%`),
           sql`array_to_string(${threads.participants}, ' ') ILIKE ${`%${q}%`}`,
-          sql`EXISTS (SELECT 1 FROM messages mm WHERE mm.thread_id = ${threads.id} AND (mm.from_name ILIKE ${`%${q}%`} OR mm.snippet ILIKE ${`%${q}%`}))`,
+          sql`EXISTS (SELECT 1 FROM messages mm WHERE mm.thread_id = "threads"."id" AND (mm.from_name ILIKE ${`%${q}%`} OR mm.snippet ILIKE ${`%${q}%`}))`,
         )
       : undefined,
   );
