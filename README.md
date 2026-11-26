@@ -38,3 +38,16 @@ Her uygulama kendi Dockerfile'ıyla, build context repo kökü:
 | worker | `apps/worker/Dockerfile` | — | başlarken migration'ları uygular |
 
 Ortamlar: `staging` (main'e push) ve `production` (etiketli sürüm).
+
+Ortam değişkenleri `.env.example`'da. Worker'a özel olanlar: `ANTHROPIC_API_KEY` (yoksa sadece ön filtre), `SMTP_*` (yoksa bildirim maili gitmez), `APP_URL` (maillerdeki bağlantılar), `UPTIME_KUMA_PUSH_URL`.
+
+## Worker işleri
+
+| Kuyruk | İş | Sıklık |
+|---|---|---|
+| `mail-sync` | IMAP senkronu (kutu başına) | 2 dk |
+| `ai` | bekleyen mailleri ön filtre + AI'dan geçir, eşleştir, öneri üret | 1 dk + yeni mail gelince |
+| `ops` | sabah özeti, yanıtsız uyarıları | 5 dk |
+| `ops` | saklama süresi dolan gövdeleri sil | her gece 04:15 (TR) |
+
+AI doğruluğu: `cd apps/worker && pnpm tsx --env-file=../../.env scripts/eval.ts eval/<set>.local.jsonl` (gerçek set repoya girmez).

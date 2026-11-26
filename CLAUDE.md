@@ -94,7 +94,8 @@ Sunucu: SSH anahtarla, root girişi kapalı, sadece 22/80/443; Postgres/Redis d�
 - [x] Alan adı: akilliofis.tr — test. (staging, bağlı), test-admin., app., admin. (A → 185.81.155.41)
 - [x] GitHub: LvntFdn/ai-panel (private), Coolify GitHub App "sapling-agent-ai"
 - [ ] Boş disk alanı (bilinmiyor)
-- [ ] Anthropic API anahtarı
+- [ ] Anthropic API anahtarı (kod hazır; worker env `ANTHROPIC_API_KEY`)
+- [ ] Bildirimler için SMTP gönderici kutu (kod hazır; worker env `SMTP_*`)
 - [ ] Test için 1 gerçek IMAP kutusu (panelden eklenecek; parola sohbete yazılmaz)
 - [x] Yedek: Cloudflare R2 `ai-panel-backups`, günlük, 14 gün; geri yükleme test edildi
 
@@ -120,9 +121,31 @@ Faz 2 kararları:
 - 20 MB üstü maillerin gövdesi indirilmez (zarf bilgisi saklanır); gövde 100 bin karakterde kesilir; ekler sadece meta.
 - Firma yöneticisi tüm kutuları görür; diğer roller sadece `mailbox_access` ile açılan kutuları.
 
-Sıradaki: **Faz 3 — AI işleme** (ön filtre → Haiku sınıflandırma → ai_results, firma/kişi eşleştirme, onay kuyruğu). Anthropic API anahtarı ve sınıf listesinin firmayla teyidi gerekiyor.
+## Durum (26 Kasım 2026) — Faz 3, 4, 5 kodu tamam; dış gereksinimler bekleniyor
+
+**Faz 3 (AI) tamam, gerçek modelle denenmedi:** `packages/ai` (kategoriler, ön filtre, şema denetimi, öneri mantığı, Haiku sınıflandırma, Sonnet günlük özet, sahte sağlayıcı), worker AI kuyruğu (`ai`, 1 dk + yeni mail gelince), eşleştirme (kişi e-postası → alan adı → firma; kayıt OLUŞTURMAZ), onay kuyruğu (zincir başına tek bekleyen öneri), aylık bütçe (`tenants.monthly_ai_budget_usd`, dolunca `deferred`), değerlendirme betiği `apps/worker/scripts/eval.ts` (gerçek set `*.local.jsonl`, repoya girmez).
+**Faz 4 (panel) tamam:** Bugün, gelen kutusu (kategori/öncelik/atanan/arama filtreleri), konuşma detayı (AI paneli, kategori düzeltme, atama, kapat, görev/fırsat oluştur), onay kuyruğu (düzelt/onayla/reddet, geçmiş), müşteriler (firma/kişi kartları), fırsat kanbanı (sürükle-bırak), görevler, raporlar, ayarlar (kullanıcılar, eşikler, bildirimler, kategoriler, atama kuralları, AI kullanımı, işlem kayıtları), hesabım. Yönetim: genel durum, firmalar (oluştur + ilk yönetici, düzenle, kalıcı sil), kutular, kullanım ve maliyet, sistem.
+**Faz 5 (bildirim) tamam, SMTP'siz:** sabah özeti (iş günü, firma saatinde; yöneticilere tam, satış/MH'ye kişisel), acil uyarı (taze mail), yanıtsız uyarısı (mesai içinde, kişi başına toplu), `notification_log` ile tekrar engeli, saklama görevi (gece, gövde + AI özeti silinir), audit log ekranı.
+
+Faz 3–5 kararları:
+- AI anahtarı yoksa: ön filtre çalışır, kalan mailler `deferred` olur; anahtar eklenince kendiliğinden işlenir. `AI_PROVIDER=mock` sadece yerel.
+- İlk yüklemede 14 günden eski mailler öneri üretmez, 6 saatten eski mailler acil uyarısı göndermez (sel önleme).
+- Fırsat aşaması otomatik: zincire bağlı fırsat Yeni/Hazırlanıyor iken Gönderilmişler'de yanıt → "Teklif gönderildi"; müşteri yanıt verirse → "Görüşme". Takip: "Teklif gönderildi" + son yazışma bizden + N gün (vars. 3).
+- Bildirimler kutu erişimine göre süzülür; günlük AI özet metni sadece firma yöneticilerine.
+- Sonnet özet isteğinde sunucu tarafı yedek model (`fallbacks: "default"`) açık.
+- Alt sorguda Drizzle sütunu (`${users.id}`) nitelendirilmemiş `"id"` olarak yazılıyor → alt sorgularda `"users"."id"` gibi açık yaz.
+
+**Kullanıcıdan beklenenler (bunlar gelince pilot başlar):**
+1. Anthropic API anahtarı → Coolify'da worker env `ANTHROPIC_API_KEY`, sonra worker'ı yeniden başlat. İlk iş: `scripts/eval.ts` ile firmanın etiketli setinde doğruluk ölç (hedef ≥ %85).
+2. Bildirim için SMTP (cPanel'de bir gönderici kutu) → worker env `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. (`APP_URL` staging'de tanımlı.)
+3. Gerçek IMAP test kutusu → panelden eklenecek.
+4. Firmayla sınıf listesi teyidi (Ayarlar → Kategoriler'den ad/kapama yapılabilir; yeni sınıf kod değişikliği ister).
+5. Uptime Kuma'yı başlatıp hesap oluşturma (yukarıdaki not).
+6. Faz 6: production ortamı (app./admin. alan adları, etiketli sürüm) — pilot firma onayından sonra.
 
 ## Yerel geliştirme notları
-- Portlar: Postgres 5433, Redis 6380 (5432/6379 başka projede ve OrbStack yönlendirmesi takılıyor), test IMAP 13143.
-- Test IMAP: `docker compose -f docker-compose.dev.yml --profile mail up -d`, mailler: `cd apps/worker && pnpm tsx scripts/dev-imap-seed.ts initial|new|dup|live`, tek senkron: `pnpm tsx --env-file=../../.env scripts/dev-sync-once.ts`.
+- Portlar: Postgres 5433, Redis 6380 (5432/6379 başka projede ve OrbStack yönlendirmesi takılıyor), test IMAP 13143, test SMTP 13025.
+- Test IMAP: `docker compose -f docker-compose.dev.yml --profile mail up -d`, mailler: `cd apps/worker && pnpm tsx scripts/dev-imap-seed.ts initial|new|dup|live|ai`, tek senkron: `pnpm tsx --env-file=../../.env scripts/dev-sync-once.ts`.
+- AI'yı ağsız denemek: `AI_PROVIDER=mock pnpm tsx --env-file=../../.env scripts/dev-ai-once.ts [--digest] [--alerts]` (SMTP için `SMTP_HOST=127.0.0.1 SMTP_PORT=13025 SMTP_SECURE=false`).
+- Web dev: `next dev` `--env-file` ile açılmaz (alt süreçlere aktarılamıyor); `.env`'yi kabukta yükleyip `apps/web`'de `next dev` çalıştır. Coolify token'ında `|` olduğu için `.env`'yi `source` etmek o satırda hata verir (zararsız).
 - Testler: `pnpm --filter @ai-panel/worker test`.
